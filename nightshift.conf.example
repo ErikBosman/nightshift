@@ -1,0 +1,60 @@
+# nightshift configuration
+#
+# Everything here is optional. Remove the # in front of a line to use it.
+# Lists can be on one line with commas, or one item per line, indented.
+#
+# What you fill in will be visible on your screen. Do not put real passwords
+# or anything confidential in this file.
+
+[operator]
+# The person behind the keyboard: you.
+#user = sam
+#host = fedora
+# Prompt: fedora, classic, or your own with {user} {host} {cwd} {dir}
+#prompt = fedora
+#cpu = AMD Ryzen 7 PRO 6850U with Radeon Graphics
+#interface = wlp0s20f3
+#lan_ip = 192.168.1.23
+#vpn_ip = 10.8.0.14
+#fedora_release = 43
+
+[client]
+# The companies that the work is about. Use made-up names or your own.
+#organizations = Acme Shipping, Blue Harbor Foods
+#domain_suffix = .internal
+#networks = 10.20.30.0/24, 10.20.31.0/24
+
+[people]
+# Colleagues and users in logs, mails and notes. First and last name.
+# Fewer than nine is fine, the rest is made up.
+#names =
+#    Alex Morgan
+#    Robin Clarke
+
+[personal]
+# Your own projects and servers, used in builds, logs and backups.
+#projects = my-website, photo-sorter
+#servers = web01.example.internal, nas.example.internal
+# Extra lines on the to-do list at the start of a shift, one per line.
+#todo =
+#    renew parking permit
+#    call the plumber
+# Things you would mutter to yourself, one per line.
+#thoughts =
+#    should have made more coffee
+#    who wrote this. oh. me
+
+[shift]
+# Length of one night, 0.5 to 24 hours.
+#hours = 8
+#speed = 1.0
+# Only these storylines, or all but these. See: nightshift --list
+#stories = pentest, incident
+#skip = plant
+#breaks = yes
+# Ignore the keyboard, only Ctrl-C quits. This is not a security lock.
+#lock = no
+
+[variables]
+# Your own values for your own storylines, used there as @{name}.
+#city = Springfield
