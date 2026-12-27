@@ -2,39 +2,35 @@
 
 A text-only "hacking" screensaver for the Linux terminal that tries to look like
 the real thing: one shell, someone typing at a human pace, and tool output whose
-addresses, credentials and timings add up.
+addresses, credentials and timings add up. No flashing panels, no green rain.
 
-Three storylines alternate, with new made-up details every round:
+```
+[root@web04 ~]# ps -eo user,pid,ppid,pcpu,etime,args --sort=-pcpu | head -3
+USER         PID    PPID %CPU     ELAPSED COMMAND
+apache    744948       1  389  1-02:00:28 [kworker/u9:2-events]
+mysql       1204       1  1.8 235-04:11:09 /usr/libexec/mariadbd --basedir=/usr
+[root@web04 ~]# # kernel thread owned by apache, sure
+```
 
-- a pentest, from network scan to web server to Windows domain
-- picking apart router firmware
-- tracing a beacon in a packet capture
+Eight storylines, about an hour in total before one repeats, with new made-up
+details every time.
 
-Everything is fake. The script runs no commands, opens no network connections
-and reads or writes no files.
+**Everything is fake.** The script runs no commands, opens no network
+connections and reads or writes no files.
 
-## Usage
+## Quick start
 
-Needs Python 3 and nothing else. Any key quits and restores your terminal.
+Needs Python 3 and nothing else.
 
 ```bash
-./nightshift
+git clone https://github.com/ErikBosman/nightshift.git
 ```
 
-| Option | Effect |
-| --- | --- |
-| `--speed 1.5` | run faster or slower |
-| `--user`, `--host` | name shown in the prompt (default: your own) |
-| `--classic` | old-style `[user@host dir]$` prompt |
-| `--seed 42` | fixed random seed |
-
-Best in a window at least 120 columns wide.
-
-## Start automatically in tmux
-
-Add to `~/.tmux.conf`, with the path to your copy. This does not lock your screen.
-
+```bash
+./nightshift/nightshift
 ```
-set -g lock-after-time 300
-set -g lock-command "python3 ~/nightshift/nightshift"
-```
+
+Any key quits and gives you your terminal back.
+
+See the **[user guide](GUIDE.md)** for installation, options, all storylines,
+starting it automatically and troubleshooting.
