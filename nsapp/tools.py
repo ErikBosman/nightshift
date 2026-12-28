@@ -146,6 +146,8 @@ class Btop:
     def draw(self, s):
         W, H = max(80, s.cols), max(20, s.rows)
         v, T = self.m.vit, self.sh.t
+        if s.cols < 80:
+            return self.small(s, max(44, s.cols), H, v)
         ch = max(9, H * 32 // 100)
         left = W * 45 // 100
         mh = max(6, round((H - ch) * .6))
@@ -153,6 +155,28 @@ class Btop:
         self.memory(s, ch, mh, left, v)
         self.net(s, ch + mh, H - ch - mh, left, v)
         self.table(s, ch, left, H - ch, W - left)
+
+    def small(self, s, W, H, v):
+        """Only cpu, memory and processes, for a narrow window."""
+        ch = max(8, H * 3 // 10)
+        green = "38;5;65"
+        box(s, 0, 0, ch, W, green, (("¹", "cpu"), ("", "menu")), (self.sh.t.fmt("%H:%M:%S"),))
+        up = (ch - 3) // 2
+        graph(s, 1, 1, ch - 3 - up, W - 2, self.cpu, LOAD)
+        graph(s, 1 + ch - 3 - up, 1, up, W - 2, [x * .7 for x in self.cpu], LOAD, False)
+        s.put(ch - 2, 2, f"{v.cpu:>3.0f}%  {v.temp:.0f}°C", shade(LOAD, v.cpu / 100))
+        avg = "  ".join(f"{q:.2f}" for q in v.load)
+        s.put(ch - 2, W - 2 - len(avg), avg, FG)
+        box(s, ch, 0, 5, W, "38;5;101", (("²", "mem"),))
+        used, n = v.mem / 100, W - 26
+        for y, name, part, size, col in ((ch + 1, "Used", used, TOTAL * used, LOAD), (ch + 2, "Cached", min(.95 - used, .43), TOTAL * min(.95 - used, .43), DOWNC),
+                                         (ch + 3, "Disk", self.disk, 475 * GIB * self.disk, LOAD)):
+            s.put(y, 2, name, TITLE)
+            for i in range(n):
+                s.put(y, 10 + i, "■", shade(col, i / n) if i < part * n else DIM)
+            t = human(size)
+            s.put(y, W - 2 - len(t), t, FG)
+        self.table(s, ch + 5, 0, H - ch - 5, W)
 
     def top(self, s, W, ch, v, T):
         green = "38;5;65"

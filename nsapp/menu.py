@@ -13,6 +13,7 @@ PAGES = [
         ("shift", "hours", "Hours", "text", "length of one shift, 0.5 to 24"),
         ("shift", "speed", "Speed", "text", "1 is normal, 2 is twice as fast"),
         ("shift", "breaks", "Breaks", YES, "quiet moments between the storylines"),
+        ("shift", "windows", "Extra windows", YES, "now and then a second terminal, when there is room"),
         ("shift", "lock", "Lock", YES, "only Ctrl-C stops it; this is not a security lock"),
     ]),
     ("Status line", [
@@ -41,7 +42,7 @@ PAGES = [
         ("personal", "thoughts", "Thoughts", "lines", "things you would mutter, separate with ;"),
     ]),
 ]
-DEFAULTS = {("shift", "hours"): "8", ("shift", "speed"): "1", ("shift", "breaks"): "yes", ("shift", "lock"): "no",
+DEFAULTS = {("shift", "hours"): "8", ("shift", "speed"): "1", ("shift", "breaks"): "yes", ("shift", "windows"): "yes", ("shift", "lock"): "no",
             ("status", "show"): "yes", ("status", "color"): "plain", ("operator", "prompt"): "fedora"}
 UP, DOWN, LEFT, RIGHT = curses.KEY_UP, curses.KEY_DOWN, curses.KEY_LEFT, curses.KEY_RIGHT
 ENTER, ESC, BACK = ("\n", "\r", curses.KEY_ENTER), "\x1b", ("\b", "\x7f", curses.KEY_BACKSPACE)
@@ -308,7 +309,7 @@ class Menu:
         made = len([1 for s, k, *_ in PAGES[3][1] if self.get(s, k)])
         info = {
             "Storylines": f"{len(self.on)} of {len(self.names)}",
-            "Shift": f"{number(cf.hours)} hours, speed {number(cf.speed)}, breaks {'on' if cf.breaks else 'off'}, lock {'on' if cf.lock else 'off'}",
+            "Shift": f"{number(cf.hours)} hours, speed {number(cf.speed)}, breaks {'on' if cf.breaks else 'off'}, windows {'on' if cf.windows else 'off'}, lock {'on' if cf.lock else 'off'}",
             "Status line": ", ".join(cf.status_items) if cf.status else "off",
             "You": f"{cf.user}@{cf.host}",
             "Work": f"{made} of {len(PAGES[3][1])} filled in, the rest is made up",

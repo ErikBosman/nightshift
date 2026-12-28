@@ -154,8 +154,8 @@ def sl(sh):
     ls(sh)
 
 
-def cmatrix(sh):
-    if not fits(sh):
+def cmatrix(sh, secs=None):
+    if not secs and not fits(sh):
         return figlet(sh)
     chars = "".join(chr(i) for i in range(33, 123))
     drops, grid = {}, {}
@@ -165,7 +165,7 @@ def cmatrix(sh):
             s.put(y, x, ch, st)
 
     sh.cmd("cmatrix")
-    s, end = Screen(sh, draw), sh.t.t + R.uniform(12, 25)
+    s, end = Screen(sh, draw), sh.t.t + (secs or R.uniform(12, 25))
     while sh.t.t < end:
         for x in range(0, s.cols, 2):
             if x not in drops and R.random() < .04:

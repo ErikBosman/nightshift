@@ -5,6 +5,7 @@
 - [Run and quit](#run-and-quit)
 - [Options](#options)
 - [The menu](#the-menu)
+- [Extra windows](#extra-windows)
 - [The status line](#the-status-line)
 - [Make it yours](#make-it-yours)
 - [The storylines](#the-storylines)
@@ -98,6 +99,7 @@ nightshift --hours 2
 | `--story NAME` | play only this storyline or group; repeat it to play several in that order |
 | `--hours N` | length of one shift, from 0.5 to 24 (default 8) |
 | `--lock` | ignore the keyboard, only Ctrl-C quits |
+| `--no-windows` | never open a second terminal window |
 | `--no-status` | hide the status line at the bottom |
 | `--speed N` | speed factor: `2` is twice as fast, `0.7` is calmer |
 | `--user NAME` | user name in the prompt (default: yours) |
@@ -139,6 +141,26 @@ and to-do list.
 **Save** (or `s`) writes your choices to the configuration file, and makes that file
 if you do not have one. Comments and other settings in it stay as they are.
 **Start** begins the shift, also with changes that you did not save.
+
+## Extra windows
+
+Now and then a second terminal window opens inside the first one, and closes again
+after a few minutes. It has its own shell with its own work: btop, a build, a log, a
+backup. Meanwhile the storyline continues in the main window. The first one opens
+within about a minute.
+
+How many fit depends on the size of your terminal, in characters:
+
+| Your terminal | Extra windows |
+| --- | --- |
+| at least 110 wide and 23 high | one on the right |
+| at least 160 wide and 43 high | up to two on the right, with every program |
+| at least 80 wide and 41 high | one at the bottom |
+| smaller | none |
+
+A full-screen terminal or a smaller font gives more room. These are not real
+windows of your desktop, so they also work over SSH and in tmux. Turn them off with
+`--no-windows`, in the menu, or with `windows = no` in the configuration file.
 
 ## The status line
 
@@ -212,6 +234,7 @@ Lists go on one line with commas, or one item per line, indented.
 | `[shift]` | `hours`, `speed` | same as the options |
 | | `stories`, `skip` | only these storylines or groups, or all but these |
 | | `breaks` | `no` leaves out the quiet moments |
+| | `windows` | `no` never opens a second terminal window |
 | | `lock` | `yes` is the same as `--lock` |
 | `[status]` | `show` | `no` hides the status line |
 | | `items` | any of `host` `task` `cpu` `temp` `memory` `load` `network` `uptime` `date` `time` |

@@ -22,6 +22,8 @@ mysql       1204       1  1.8 235-04:11:09 /usr/libexec/mariadbd --basedir=/usr
   same. All details are made up again every time.
 - **Familiar programs.** btop, htop, iftop, mc, ncdu and tig come by, all showing
   the same made-up computer. And `sl`, `cowsay` and friends, when nobody is looking.
+- **More windows.** Now and then a second or third terminal window opens next to
+  the first, with btop on the right for example, while the work goes on.
 - **A status line** with the time, the date, and processor, memory and network
   load that goes up when a build or download is "running".
 - **A menu** to choose storylines and settings, and to save them.

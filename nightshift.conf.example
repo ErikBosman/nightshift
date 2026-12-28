@@ -54,6 +54,8 @@
 #stories = pentest, incident
 #skip = plant
 #breaks = yes
+# Now and then a second terminal window next to the first, when there is room.
+#windows = yes
 # Ignore the keyboard, only Ctrl-C quits. This is not a security lock.
 #lock = no
 

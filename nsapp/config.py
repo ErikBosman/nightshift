@@ -20,7 +20,7 @@ KNOWN = {
     "client": ["organizations", "domain_suffix", "networks"],
     "people": ["names"],
     "personal": ["projects", "servers", "todo", "thoughts"],
-    "shift": ["hours", "speed", "stories", "skip", "breaks", "lock"],
+    "shift": ["hours", "speed", "stories", "skip", "breaks", "windows", "lock"],
     "status": ["show", "items", "color"],
     "variables": None,
 }
@@ -59,7 +59,7 @@ class Config:
         self.domain_suffix = None
         self.projects, self.servers, self.todo, self.thoughts = [], [], [], []
         self.hours, self.speed, self.breaks = 8.0, 1.0, True
-        self.lock = False
+        self.windows, self.lock = True, False
         self.stories, self.skip = [], []
         self.status, self.status_items, self.status_color = True, list(DEFAULT), "plain"
         self.variables = {}
@@ -165,7 +165,7 @@ def check(cp, path):
             if not lo <= x <= hi:
                 bad("shift", key, f"must be between {lo} and {hi}")
             setattr(cf, key, x)
-    for key in ("breaks", "lock"):
+    for key in ("breaks", "windows", "lock"):
         v = get("shift", key).lower()
         if v:
             if v not in configparser.ConfigParser.BOOLEAN_STATES:

@@ -20,6 +20,7 @@ from nsapp.classic import CLASSIC  # noqa: E402
 from nsapp.script import Script, StoryError  # noqa: E402
 from nsapp.shift import GROUPS, Night, estimate  # noqa: E402
 from nsapp.status import Status  # noqa: E402
+from nsapp.windows import Windows  # noqa: E402
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 EXAMPLE = os.path.join(HERE, "nightshift.conf.example")
@@ -65,6 +66,7 @@ def main():
     ap.add_argument("--hours", type=float, help="length of one shift (default 8)")
     ap.add_argument("--lock", action="store_true", help="ignore the keyboard, only Ctrl-C quits (not a security lock)")
     ap.add_argument("--no-status", action="store_true", help="hide the line with clock and load at the bottom")
+    ap.add_argument("--no-windows", action="store_true", help="never open a second terminal window")
     ap.add_argument("--speed", type=float, help="speed factor (default 1.0)")
     ap.add_argument("--user", help="username shown in the prompt")
     ap.add_argument("--host", help="hostname shown in the prompt")
@@ -111,6 +113,8 @@ def main():
         conf.stories, conf.skip = [only], []
     if a.no_status:
         conf.status = False
+    if a.no_windows:
+        conf.windows = False
     engine.R.seed(a.seed)
     play, about, group = load_stories()
     chosen = choose(play, group, conf)
@@ -130,15 +134,21 @@ def main():
     if not terminal:
         sys.exit("nightshift: needs a terminal")
     term = engine.Term(conf.speed, a.lock or conf.lock)
-    night = Night(engine.Shell(term, conf), conf, chosen, about, [expand([s], group) for s in a.story] if a.story and not only else None)
+    sh = engine.Shell(term, conf)
+    night = Night(sh, conf, chosen, about, [expand([s], group) for s in a.story] if a.story and not only else None)
     if conf.status:
         term.bar = Status(conf, term.t)
+    if conf.windows:
+        term.windows = Windows(term, sh, conf)
 
     fd = sys.stdin.fileno()
     old = termios.tcgetattr(fd)
 
     def stop(*_):
-        raise engine.Quit
+        if term.windows and term.windows.busy:
+            term.windows.stopped = True      # not in the middle of another window
+        else:
+            raise engine.Quit
 
     for s in (signal.SIGTERM, signal.SIGHUP):
         signal.signal(s, stop)
@@ -153,6 +163,10 @@ def main():
     except (engine.Quit, KeyboardInterrupt):
         pass
     finally:
+        for s in (signal.SIGTERM, signal.SIGHUP):
+            signal.signal(s, signal.SIG_IGN)
+        if term.windows:
+            term.windows.close()
         time.sleep(.03)                  # swallow the rest of an escape sequence
         termios.tcsetattr(fd, termios.TCSAFLUSH, old)
         engine.os_write("\x1b[0m\x1b[?25h\x1b[r\x1b[?1049l")

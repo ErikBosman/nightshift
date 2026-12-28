@@ -53,6 +53,8 @@ class Term:
         self.tick = 0
         self.busy = (False, False)      # processor, network
         self.task = ""
+        self.title = ""
+        self.windows = None             # extra windows, see windows.py
 
     # -- window and status line -------------------------------------------
     def window(self):
@@ -66,8 +68,13 @@ class Term:
 
     def size(self):
         """The part of the window that the shell can use."""
+        if self.split():
+            return self.windows.sizes(self)
         w = self.window()
         return os.terminal_size((w.columns, w.lines - self.has_bar(w)))
+
+    def split(self):
+        return self.windows is not None and self.windows.vt is not None
 
     def refresh(self, t=None):
         """Draw the status line. It sits outside the part that scrolls."""
@@ -76,15 +83,22 @@ class Term:
         w = self.window()
         if w != self.seen:
             self.seen = w
-            self.emit(f"\x1b7\x1b[1;{w.lines - self.has_bar(w)}r\x1b8")
-            if not self.full:
+            self.real(f"\x1b7\x1b[1;{w.lines - self.has_bar(w)}r\x1b8")
+            if not self.full and not self.split():
                 self.repaint()
-        self.bar.step(self.t if t is None else t, self.busy)
+        busy = [self.busy] + [s.busy for s in self.windows.sides] if self.windows else [self.busy]
+        self.bar.step(self.t if t is None else t, tuple(map(any, zip(*busy))))
         if self.has_bar(w):
-            self.emit(f"\x1b7\x1b[{w.lines};1H{self.bar.line(w.columns, self.task)}\x1b[K\x1b8")
+            self.real(f"\x1b7\x1b[{w.lines};1H{self.bar.line(w.columns, self.task)}\x1b[K\x1b8")
+
+    def real(self, s):
+        os_write(s)
 
     def emit(self, s):
-        os_write(s)
+        if self.split():
+            self.windows.vt.feed(s)
+        else:
+            self.real(s)
 
     def write(self, s):
         self.emit(s)
@@ -121,6 +135,24 @@ class Term:
         self.refresh()
 
     def sleep(self, d):
+        """Pause, while the other windows go on."""
+        w = self.windows
+        if w is None:
+            return self.nap(d)
+        goal = self.t + d
+        while True:
+            if not self.full:
+                w.tick()
+            side = min((s for s in w.sides if not s.done), key=lambda s: s.wake, default=None)
+            if side is None or side.wake > goal:
+                break
+            self.nap(max(0, side.wake - self.t))
+            side.resume()
+        self.nap(max(0, goal - self.t))
+
+    def nap(self, d):
+        if self.split():
+            self.windows.paint()
         self.t += d
         end = self.m0 + (self.t - self.t0) / self.speed     # from one fixed start, so that no delay adds up
         while True:
@@ -209,6 +241,7 @@ class Shell:
             p = p.rstrip() + " "
         read = min(15, self.t.nl * .24) * R.uniform(.45, 1.1)
         self.t.busy = (False, False)
+        self.t.title = ANSI.sub("", p).strip("[]$#> ") if self.remote else f"{self.user}@{self.host}: {self.cwd}"
         self.t.write(p)
         self.t.nl = 0
         self.t.sleep(read)              # reading what just scrolled by
@@ -266,6 +299,7 @@ class Shell:
         self.wait(.12, .6)
         self.out()
         self.t.nl = 0
+        self.t.title = text.replace("«", "").replace("»", "").split("\n")[0]
         if not self.remote and not text.startswith("ssh "):
             self.t.busy = kind(text)
         if text.lstrip("«").startswith("sudo ") and not self.remote and self.t.t > self.sudo_until:
