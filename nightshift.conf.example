@@ -37,7 +37,7 @@
 # Your own projects and servers, used in builds, logs and backups.
 #projects = my-website, photo-sorter
 #servers = web01.example.internal, nas.example.internal
-# Extra lines on the to-do list at the start of a shift, one per line.
+# Your to-do list, shown at the start of a shift, one per line.
 #todo =
 #    renew parking permit
 #    call the plumber

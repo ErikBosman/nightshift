@@ -2,7 +2,8 @@
 
 A text-only "hacking" screensaver for the Linux terminal that tries to look like
 the real thing: one shell, someone typing at a human pace, and tool output whose
-addresses, credentials and timings add up. No flashing panels, no green rain.
+addresses, credentials and timings add up. No flashing panels, and no green rain
+unless someone gets bored and types `cmatrix`.
 
 ```
 [root@web04 ~]# ps -eo user,pid,ppid,pcpu,etime,args --sort=-pcpu | head -3
@@ -14,11 +15,13 @@ mysql       1204       1  1.8 235-04:11:09 /usr/libexec/mariadbd --basedir=/usr
  fedora  incident 3/32     cpu  12%  mem 39%  load 0.61 0.48 0.40  net ↓  4 kB/s ↑  1 kB/s  Mon 28 Dec 2026  02:14:07
 ```
 
-- **A whole night.** One shift takes about 8 hours: it starts with a to-do list,
+- **A whole night.** One shift takes about 8 hours: someone sits down,
   works through the storylines, and ends with a handover for the day shift. In
   between there are logs to watch, builds, backups and breaks.
 - **55 storylines**, more than 10 hours of them, so that two nights are never the
   same. All details are made up again every time.
+- **Familiar programs.** btop, htop, iftop, mc, ncdu and tig come by, all showing
+  the same made-up computer. And `sl`, `cowsay` and friends, when nobody is looking.
 - **A status line** with the time, the date, and processor, memory and network
   load that goes up when a build or download is "running".
 - **A menu** to choose storylines and settings, and to save them.

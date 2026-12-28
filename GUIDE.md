@@ -75,9 +75,14 @@ nightshift --lock
 All other keys are then ignored, also Escape and Ctrl-Z. This is **not a security
 lock**: anyone can press Ctrl-C and use your session.
 
-One shift takes about 8 hours. It begins with a to-do list and ends with a
-handover, and then the next shift starts. In between the storylines the screen
-shows long jobs such as a log, a build or a backup, or nothing for a few minutes.
+One shift takes about 8 hours. It ends with a handover, and then the next shift
+starts. In between the storylines the screen shows long jobs such as a log, a
+build or a backup, or nothing for a few minutes. There are also programs that fill
+the window: `btop`, `htop`, `iftop`, `mc`, `ncdu` and `tig`. They are drawn by
+nightshift itself, so you do not need to install them, and the files and processes
+in them are made up. They need a window of at least 80 by 21. And sometimes it is
+time for `sl`, `cowsay`, `fortune`, `figlet` or `cmatrix`.
+
 A blinking cursor is not a crash. For a shorter shift:
 
 ```bash
@@ -90,7 +95,7 @@ nightshift --hours 2
 | --- | --- |
 | `--menu` | choose storylines and settings, and save them |
 | `--list` | list the storylines with their length and exit |
-| `--story NAME` | play only this storyline or group; repeat it to pick several |
+| `--story NAME` | play only this storyline or group; repeat it to play several in that order |
 | `--hours N` | length of one shift, from 0.5 to 24 (default 8) |
 | `--lock` | ignore the keyboard, only Ctrl-C quits |
 | `--no-status` | hide the status line at the bottom |
@@ -202,7 +207,7 @@ Lists go on one line with commas, or one item per line, indented.
 | | `networks` | networks with a `/24`, for example `10.20.30.0/24` |
 | `[people]` | `names` | colleagues and users, first and last name |
 | `[personal]` | `projects`, `servers` | your own projects and servers |
-| | `todo` | extra lines on the to-do list, one per line |
+| | `todo` | your to-do list, shown at the start of a shift, one per line |
 | | `thoughts` | things you would mutter, one per line |
 | `[shift]` | `hours`, `speed` | same as the options |
 | | `stories`, `skip` | only these storylines or groups, or all but these |
@@ -221,10 +226,12 @@ nightshift --check-config
 
 ## The storylines
 
-They play in random order. One night of 8 hours takes about 30, and the next night
-continues with the rest, so nothing repeats before all of them came by. Times are
-at normal speed. You can use the name of a group instead of a storyline, for
-example `--story network`.
+They play in random order, and which ones come is not shown in advance. With
+`--story` you decide: they play in the order in which you name them. You can use
+the name of a group instead of a storyline, for example `--story network`.
+
+One night of 8 hours takes about 30, and the next night continues with the rest,
+so nothing repeats before all of them came by. Times are at normal speed.
 
 ### Tests with permission: `testing`
 

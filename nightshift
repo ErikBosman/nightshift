@@ -59,7 +59,7 @@ def choose(play, group, conf):
 
 def main():
     ap = argparse.ArgumentParser(description="Realistic hacking screensaver. Everything is fake; any key quits, or only Ctrl-C with --lock.")
-    ap.add_argument("--story", action="append", metavar="NAME", help="play only this storyline or group (can be repeated)")
+    ap.add_argument("--story", action="append", metavar="NAME", help="play only this storyline or group (repeat it to play several, in that order)")
     ap.add_argument("--menu", action="store_true", help="choose storylines and settings, and save them")
     ap.add_argument("--list", action="store_true", help="list the storylines and how long they take")
     ap.add_argument("--hours", type=float, help="length of one shift (default 8)")
@@ -130,7 +130,7 @@ def main():
     if not terminal:
         sys.exit("nightshift: needs a terminal")
     term = engine.Term(conf.speed, a.lock or conf.lock)
-    night = Night(engine.Shell(term, conf), conf, chosen, about)
+    night = Night(engine.Shell(term, conf), conf, chosen, about, [expand([s], group) for s in a.story] if a.story and not only else None)
     if conf.status:
         term.bar = Status(conf, term.t)
 
@@ -155,7 +155,7 @@ def main():
     finally:
         time.sleep(.03)                  # swallow the rest of an escape sequence
         termios.tcsetattr(fd, termios.TCSAFLUSH, old)
-        engine.os_write("\x1b[0m\x1b[r\x1b[?1049l")
+        engine.os_write("\x1b[0m\x1b[?25h\x1b[r\x1b[?1049l")
 
 
 if __name__ == "__main__":

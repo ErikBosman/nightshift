@@ -2,6 +2,9 @@
 import time
 
 from .engine import R, DryTerm, Shell
+from .fun import FUN
+from .screen import fits
+from .tools import MONITORS, TOOLS
 from .watch import WATCH, small
 from .world import World
 
@@ -24,9 +27,10 @@ def estimate(story, conf):
 
 
 class Night:
-    def __init__(self, sh, conf, stories, about):
+    def __init__(self, sh, conf, stories, about, order=None):
         self.sh, self.conf, self.stories, self.about = sh, conf, stories, about
-        self.bag, self.last, self.jobs = [], None, []
+        self.order = order              # lists of names to play in this order, or None for any order
+        self.bag, self.last, self.decks = [], None, {}
         self.cost = {n: estimate(f, conf) for n, f in stories.items()}
 
     def pick(self, budget):
@@ -36,8 +40,8 @@ class Night:
             if not self.bag:
                 if plan:
                     return plan
-                self.bag = R.sample(list(self.stories), len(self.stories))
-                if len(self.bag) > 1 and self.bag[-1] == self.last:
+                self.bag = self.shuffle()
+                if not self.order and len(self.bag) > 1 and self.bag[-1] == self.last:
                     self.bag.reverse()
             if plan and spent + self.cost[self.bag[-1]] > budget:
                 return plan
@@ -45,23 +49,39 @@ class Night:
             spent += self.cost[self.last]
             plan.append(self.last)
 
+    def shuffle(self):
+        """All storylines, the next one last."""
+        if not self.order:
+            return R.sample(list(self.stories), len(self.stories))
+        names = [n for some in self.order for n in R.sample(some, len(some))]
+        return [n for n in dict.fromkeys(names) if n in self.stories][::-1]
+
+    def deal(self, name, cards):
+        """One of the cards; all of them come by before any returns."""
+        if not self.decks.get(name):
+            self.decks[name] = R.sample(cards, len(cards))
+        return self.decks[name].pop()
+
     def begin(self, plan):
         sh = self.sh
         sh.cwd = "~"
         sh.t.task = "shift"
-        self.todo = [f"[ ] {self.about[n]}" for n in plan] + [f"[ ] {t}" for t in self.conf.todo]
-        f = f"shift/{sh.t.fmt('%Y-%m-%d')}.md"
-        sh.cmd(f"cat {f}")
-        sh.out(f"# shift {sh.t.fmt('%a %e %b')}, start {sh.t.fmt('%H:%M')}\n")
-        sh.lines("\n".join(self.todo))
-        self.file = f
+        self.done = [f"[x] {self.about[n]}" for n in plan]
+        self.file = f"shift/{sh.t.fmt('%Y-%m-%d')}.md"
+        if self.conf.todo:              # only what the user filled in, not what is coming
+            sh.cmd("cat todo.md")
+            sh.lines("\n".join(f"[ ] {t}" for t in self.conf.todo))
+        if fits(sh):
+            self.deal("start", TOOLS[:3])(sh, World(self.conf))
+        else:
+            small(sh)
 
     def finish(self):
         sh = self.sh
         sh.t.task = "handover"
         sh.cwd = "~"
-        sh.cmd(f"sed -i 's/^\\[ \\]/[x]/' {self.file} && tail -5 {self.file}", (4, 9))
-        sh.lines("\n".join(t.replace("[ ]", "[x]") for t in self.todo[-5:]))
+        sh.cmd(f"tail -5 {self.file}", (4, 9))
+        sh.lines("\n".join(self.done[-5:]))
         sh.cmd("git -C shift commit -qam 'handover' && git -C shift push -q", (4, 9))
         sh.wait(1.5, 4)
         sh.thought("done. coffee")
@@ -77,8 +97,13 @@ class Night:
         sh.cmd("cd")
         if self.conf.thoughts and R.random() < .5:
             sh.thought(R.choice(self.conf.thoughts))
-        if R.random() < .45:
+        what = R.random()
+        if what < .25:
             small(sh)
+        elif what < .6 and secs > 90 and fits(sh):
+            self.deal("tools", TOOLS)(sh, World(self.conf))
+        elif what < .75 and secs > 60:
+            self.deal("fun", FUN)(sh)
         if self.conf.breaks:
             sh.prompt()
             sh.wait(*((20, 75) if secs > 120 else (8, 25)))
@@ -86,9 +111,7 @@ class Night:
         sh.clear()
         left = secs - (sh.t.t - t0) - 20
         if left > 60:
-            if not self.jobs:
-                self.jobs = R.sample(WATCH, len(WATCH))
-            self.jobs.pop()(sh, World(self.conf), left)
+            self.deal("jobs", WATCH + MONITORS if fits(sh) else WATCH)(sh, World(self.conf), left)
             sh.wait(3, 9)
             sh.clear()
 
