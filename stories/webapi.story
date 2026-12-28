@@ -1,5 +1,6 @@
 %title API test
 %about testing a web API for broken access control
+%group testing
 %let id = int 10400 48800
 %let api = https://api-test.@{dom}
 %let jti = hex 16

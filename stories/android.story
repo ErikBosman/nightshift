@@ -1,5 +1,6 @@
 %title Android app
 %about reading an Android app for secrets and weak spots
+%group testing
 %let pkg = com.example.@{slug @{org}}
 %let ver = @{int 3 8}.@{int 0 20}.@{int 0 6}
 %let code = int 30100 88200

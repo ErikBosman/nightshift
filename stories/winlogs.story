@@ -1,5 +1,6 @@
 %title Windows event logs
 %about following an intruder through Windows event logs
+%group forensics
 %let t0 = epoch 31h
 %let ws = WS-@{int 100 499}
 %let wip = ip

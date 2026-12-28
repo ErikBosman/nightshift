@@ -1,5 +1,6 @@
 %title Certificates
 %about an expired certificate and a check of all the others
+%group systems
 %let site = portal.@{dom}
 %let sip = ip
 %let ser = HEX 32

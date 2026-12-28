@@ -1,5 +1,6 @@
 %title Leaked secrets
 %about searching git history for leaked keys and cleaning up
+%group defense
 %let r = int 120 340
 %let c1 = hex 40
 %let c2x = hex 40

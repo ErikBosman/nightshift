@@ -17,7 +17,7 @@ OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast
        ast.FloorDiv: operator.floordiv, ast.Mod: operator.mod}
 BLOCKS = ("notes", "vim", "less", "maybe")
 PLAIN = ("cd", "prompt", "secret", "wait", "pace", "rep", "bar", "think", "thought", "log", "shownotes", "abort", "let",
-         "clear", "title", "about", "+")
+         "clear", "title", "about", "group", "+")
 
 
 class StoryError(Exception):
@@ -32,12 +32,12 @@ def span(s):
 
 class Script:
     def __init__(self, path):
-        self.path, self.title, self.about = path, "", ""
+        self.path, self.title, self.about, self.group = path, "", "", "own"
         with open(path, encoding="utf-8") as f:
             rows = [(i, ln.rstrip("\n")) for i, ln in enumerate(f, 1)]
         self.ops, end = self.parse(rows, 0, False)
         for op, arg, _, _ in self.ops:
-            if op in ("title", "about"):
+            if op in ("title", "about", "group"):
                 setattr(self, op, arg)
         if not self.about:
             raise StoryError(f"{path}: missing %about line")
@@ -149,7 +149,7 @@ class Player:
                 t = sh.t.t - span(when) - sum(map(ord, when)) * 977 % 3400
             else:
                 off, _, fmt = fmt.partition(" ")
-                t = float(self.v[when]) + float(self.v.get(off, off))
+                t = float(self.v.get(when, when)) + float(self.v.get(off, off))
             r = time.strftime(fmt, time.localtime(t))
         elif f == "calc":
             r = self.calc(ast.parse(arg, mode="eval"))
@@ -167,8 +167,10 @@ class Player:
             r = r if f == "fnvraw" else f"{r[:4]}-{r[4:]}"
         elif f == "len":
             r = len(arg)
-        elif f in COLORS:
-            r = c(COLORS[f], arg)
+        elif f in COLORS:               # without text: until @{off}
+            r = c(COLORS[f], arg) if arg else f"\x1b[{COLORS[f]}m"
+        elif f == "off":
+            r = "\x1b[0m"
         else:
             raise ValueError(f"unknown name '{f}'")
         if spec:
@@ -218,9 +220,13 @@ class Player:
         elif op == "prompt":
             sh.remote = self.x(arg).rstrip() + " " if arg else None
         elif op == "secret":
-            sh.secret(self.x(arg).rstrip() + " ")
+            own = arg.startswith("[sudo]") and not sh.remote
+            if not (own and sh.t.t < sh.sudo_until):    # already asked by sh.cmd
+                sh.secret(self.x(arg).rstrip() + " ")
+            if own:
+                sh.sudo_until = sh.t.t + 300
         elif op in ("wait", "think"):
-            a, b = map(float, arg.split())
+            a, b = map(float, self.x(arg).split())
             if op == "wait":
                 sh.wait(a, b)
             else:

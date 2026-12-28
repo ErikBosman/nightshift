@@ -1,5 +1,6 @@
 %title Crackme
 %about reversing a small program and writing a key generator
+%group code
 %let b = 0x5@{hex 3}
 %let user = @{pick nightowl;insomnia;graveyard}
 %log crackme, "keygen please"

@@ -1,5 +1,6 @@
 %title Honeypot
 %about reading what visitors typed on a fake server
+%group defense
 %let a1 = @{ext}
 %let a2 = @{ext}
 %let n = int 4100 9800

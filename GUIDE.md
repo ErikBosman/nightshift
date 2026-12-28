@@ -4,6 +4,8 @@
 - [Install](#install)
 - [Run and quit](#run-and-quit)
 - [Options](#options)
+- [The menu](#the-menu)
+- [The status line](#the-status-line)
 - [Make it yours](#make-it-yours)
 - [The storylines](#the-storylines)
 - [Write your own storyline](#write-your-own-storyline)
@@ -86,10 +88,12 @@ nightshift --hours 2
 
 | Option | What it does |
 | --- | --- |
+| `--menu` | choose storylines and settings, and save them |
 | `--list` | list the storylines with their length and exit |
-| `--story NAME` | play only this storyline; repeat it to pick several |
+| `--story NAME` | play only this storyline or group; repeat it to pick several |
 | `--hours N` | length of one shift, from 0.5 to 24 (default 8) |
 | `--lock` | ignore the keyboard, only Ctrl-C quits |
+| `--no-status` | hide the status line at the bottom |
 | `--speed N` | speed factor: `2` is twice as fast, `0.7` is calmer |
 | `--user NAME` | user name in the prompt (default: yours) |
 | `--host NAME` | host name in the prompt (default: this computer's) |
@@ -99,6 +103,7 @@ nightshift --hours 2
 | `--check-config` | check the configuration and your own storylines |
 | `--config FILE` | use another configuration file |
 | `--no-config` | ignore the configuration file |
+| `--version` | show the version |
 | `--help` | show a short summary |
 
 Examples:
@@ -114,9 +119,37 @@ nightshift --user sam --host fedora --speed 1.3
 Options win over the configuration file. By default your real user and host name
 are on screen. Use `--user` and `--host` if you are going to record or stream it.
 
+## The menu
+
+```bash
+nightshift --menu
+```
+
+Move with the arrow keys and choose with Enter. Under **Storylines** you turn
+storylines on and off with Space, one at a time or a whole group. `a` turns all of
+them on, `n` none, and `p` plays the current one right away. The other pages hold
+the length of the shift, the lock, the status line, and your own names, projects
+and to-do list.
+
+**Save** (or `s`) writes your choices to the configuration file, and makes that file
+if you do not have one. Comments and other settings in it stay as they are.
+**Start** begins the shift, also with changes that you did not save.
+
+## The status line
+
+The bottom line shows the computer name, the storyline and how far the shift is,
+load, network traffic, date and time. The clock is right at normal speed. The load
+is made up, but it follows the work: a build makes the processor busy, a download
+the network. Commands on another server do not.
+
+In a narrow window the least important parts disappear, and in a very small one
+the whole line. Turn it off with `--no-status`, or choose the parts and the colour
+in the menu.
+
 ## Make it yours
 
-Create a configuration file:
+The [menu](#the-menu) covers all of this. If you prefer a text editor, create a
+configuration file:
 
 ```bash
 nightshift --init-config
@@ -172,9 +205,12 @@ Lists go on one line with commas, or one item per line, indented.
 | | `todo` | extra lines on the to-do list, one per line |
 | | `thoughts` | things you would mutter, one per line |
 | `[shift]` | `hours`, `speed` | same as the options |
-| | `stories`, `skip` | only these storylines, or all but these |
+| | `stories`, `skip` | only these storylines or groups, or all but these |
 | | `breaks` | `no` leaves out the quiet moments |
 | | `lock` | `yes` is the same as `--lock` |
+| `[status]` | `show` | `no` hides the status line |
+| | `items` | any of `host` `task` `cpu` `temp` `memory` `load` `network` `uptime` `date` `time` |
+| | `color` | `plain`, `inverse`, `green` or `blue` |
 | `[variables]` | any name | your own values for your own storylines |
 
 Check it after a change. Typing errors are reported with the setting they are in:
@@ -185,41 +221,95 @@ nightshift --check-config
 
 ## The storylines
 
-They play in random order, and all of them come by once per shift of 8 hours. A
-shorter shift takes a selection. Times are at normal speed.
+They play in random order. One night of 8 hours takes about 30, and the next night
+continues with the rest, so nothing repeats before all of them came by. Times are
+at normal speed. You can use the name of a group instead of a storyline, for
+example `--story network`.
+
+### Tests with permission: `testing`
 
 | Name | What happens | Time |
 | --- | --- | --- |
-| `pentest` | Network scan, a leaked `.git` directory, root on a web server, a cracked service password, domain admin, and the report | 16 min |
-| `firmware` | Unpacking router firmware, reading disassembly, running its web server in an emulator | 8 min |
-| `capture` | A workstation that calls the same address every minute: tshark, Zeek and a list of indicators | 6 min |
-| `incident` | A web server at full load: the fake kernel thread, how it got in, saving evidence | 7 min |
-| `fuzzing` | Fuzzing a C parser until it crashes, then writing and testing the fix | 7 min |
-| `cluster` | Read-only review of a Kubernetes cluster | 6 min |
-| `memory` | A Windows memory image in Volatility, from an attachment to injected code | 5 min |
-| `puzzles` | Two crypto puzzles in the Python prompt | 6 min |
 | `android` | An Android app with a forgotten debug screen and a fixed key | 10 min |
-| `aws` | A quiet account review that turns into an incident | 13 min |
+| `camera` | A cheap network camera in the lab, before it goes on the wall | 13 min |
+| `cluster` | Read-only review of a Kubernetes cluster | 6 min |
 | `container` | A private key that was deleted from a container image, but not really | 10 min |
-| `crackme` | Reversing a small program and writing a key generator | 7 min |
-| `database` | Who exported the whole customers table, and why | 9 min |
-| `ddos` | Keeping a web shop up during a flood of searches | 13 min |
-| `disk` | Recovering deleted files from a laptop image and building a timeline | 11 min |
-| `dnstunnel` | Files leaving the building through DNS queries | 11 min |
-| `honeypot` | What visitors typed on a fake server, and one who was not a script | 8 min |
-| `npm` | Two releases of a package, and what the new one sends home | 10 min |
+| `firmware` | Unpacking router firmware, reading disassembly, running its web server in an emulator | 8 min |
+| `fuzzing` | Fuzzing a C parser until it crashes, then writing and testing the fix | 7 min |
 | `passwords` | An approved check on weak passwords | 8 min |
-| `patching` | An urgent library update over all servers | 13 min |
-| `phishing` | A phishing mail, from the headers to the reply to a colleague | 9 min |
-| `plant` | Listening in on a factory network without touching anything | 12 min |
-| `radio` | Wireless sensors around a server room | 15 min |
-| `raid` | Replacing a dying disk in a storage server | 8 min |
-| `rootkit` | Half the processor in use and no process that uses it | 12 min |
-| `secrets` | Old keys in git history, and which ones still work | 12 min |
-| `selinux` | Three SELinux denials, solved without turning it off | 9 min |
-| `tls` | An expired certificate, and the next one that would have | 12 min |
+| `pentest` | Network scan, a leaked `.git` directory, root on a web server, a cracked service password, domain admin, and the report | 17 min |
+| `sso` | Logging in as somebody else, by typing another address | 16 min |
 | `webapi` | A web API where one route forgets to check the owner | 12 min |
+
+### Attacks, and stopping them: `defense`
+
+| Name | What happens | Time |
+| --- | --- | --- |
+| `aws` | A quiet account review that turns into an incident | 13 min |
+| `ddos` | Keeping a web shop up during a flood of searches | 13 min |
+| `extension` | A browser extension that was sold, and what the new owner added | 15 min |
+| `honeypot` | What visitors typed on a fake server, and one who was not a script | 8 min |
+| `incident` | A web server at full load: the fake kernel thread, how it got in, saving evidence | 7 min |
+| `npm` | Two releases of a package, and what the new one sends home | 10 min |
+| `phishing` | A phishing mail, from the headers to the reply to a colleague | 9 min |
+| `pipeline` | Who could have changed our releases, and closing that door | 14 min |
+| `ransom` | Files with a strange name: stopping it, then getting everything back | 14 min |
+| `secrets` | Old keys in git history, and which ones still work | 12 min |
+
+### Finding out what happened: `forensics`
+
+| Name | What happens | Time |
+| --- | --- | --- |
+| `capture` | A workstation that calls the same address every minute: tshark, Zeek and a list of indicators | 6 min |
+| `database` | Who exported the whole customers table, and why | 9 min |
+| `disk` | Recovering deleted files from a laptop image and building a timeline | 10 min |
+| `dnstunnel` | Files leaving the building through DNS queries | 11 min |
+| `macro` | A Word document, taken apart without opening it | 12 min |
+| `memory` | A Windows memory image in Volatility, from an attachment to injected code | 5 min |
+| `rootkit` | Half the processor in use and no process that uses it | 12 min |
+| `usbstick` | A USB stick from the car park, opened the careful way | 16 min |
 | `winlogs` | An intruder's hour in Windows event logs | 13 min |
+
+### Networks and radio: `network`
+
+| Name | What happens | Time |
+| --- | --- | --- |
+| `bgp` | Traffic that takes a detour through somebody else's network | 14 min |
+| `dnssec` | A domain that half of the world cannot find | 12 min |
+| `loop` | One cable under a desk takes down a whole office | 12 min |
+| `mailauth` | Why our own invoices land in the spam folder | 13 min |
+| `plant` | Listening in on a factory network without touching anything | 12 min |
+| `radio` | Wireless sensors around a server room | 14 min |
+| `wifi` | An access point with our name that is not ours | 15 min |
+
+### Keeping servers running: `systems`
+
+| Name | What happens | Time |
+| --- | --- | --- |
+| `boot` | A server that stays in the emergency shell after an update | 11 min |
+| `clock` | Nobody can log in, because of seven minutes | 13 min |
+| `drift` | What runs in the cloud, compared with what the code says | 20 min |
+| `hang` | A program that waits for five hours and says nothing | 9 min |
+| `patching` | An urgent library update over all servers | 13 min |
+| `raid` | Replacing a dying disk in a storage server | 8 min |
+| `restore` | Putting a backup back on an empty machine, with only the manual | 17 min |
+| `selinux` | Three SELinux denials, solved without turning it off | 9 min |
+| `slowquery` | A page that takes nine seconds, and the index that was missing | 11 min |
+| `sshcert` | Hundreds of old SSH keys replaced by certificates | 14 min |
+| `tls` | An expired certificate, and the next one that would have | 12 min |
+
+### Programs and puzzles: `code`
+
+| Name | What happens | Time |
+| --- | --- | --- |
+| `bisect` | Four hundred commits, one of them broke large uploads | 11 min |
+| `coredump` | One crash in half a year: reading what is left of it | 14 min |
+| `crackme` | Reversing a small program and writing a key generator | 7 min |
+| `floppy` | A floppy from an attic, in a file format that nobody remembers | 14 min |
+| `leak` | A service that is killed every four days, and the bytes it forgets | 13 min |
+| `puzzles` | Two crypto puzzles in the Python prompt | 6 min |
+| `race` | A test that fails once in five hundred times, and is right | 14 min |
+| `satellite` | Waiting for a weather satellite and drawing its picture in the terminal | 18 min |
 
 In `puzzles` the maths is real: you can copy the numbers and factor the key
 yourself. The key that `crackme` shows really belongs to the name.
@@ -257,6 +347,7 @@ output. Lines that start with `%` control the show, and `%%` is a comment. Put a
 | Line | What it does |
 | --- | --- |
 | `%about text` | description for `--list`, required |
+| `%group text` | group in the list and the menu; without it, `own` |
 | `%let name = ...` | keep a value, used as `@{name}` |
 | `%wait 1 2` | the command takes 1 to 2 seconds |
 | `%think 3 8` | wait 3 to 8 seconds before the next command |
@@ -276,7 +367,8 @@ Useful values: `@{me}` `@{host}` `@{Org}` `@{org}` `@{dom}` `@{net}` `@{project}
 `@{server}`, `@{p1}` to `@{p9}` for people and `@{u1}` to `@{u9}` for their user
 names. Made up on the spot: `@{int 1 99}` `@{hex 8}` `@{b64 20}` `@{ip}` `@{ext}`
 `@{mac}` `@{uuid}` `@{pick a;b;c}`. Time: `@{now %H:%M}` and
-`@{ago 3d %Y-%m-%d}`. Colour: `@{red text}`, also green, yellow, blue and bold.
+`@{ago 3d %Y-%m-%d}`. Colour: `@{red text}`, also green, yellow, blue and bold. For
+text with braces in it: `@{red}{"a": 1}@{off}`.
 What you put under `[variables]` in the configuration works the same way.
 
 The files in [`stories/`](stories) are good examples. Check and try yours:
@@ -365,6 +457,11 @@ UTF-8. Check with `locale`; `LANG` should end in `UTF-8`.
 **It quits right away** - something sent a key press. Any input counts, also a
 paste or a key that is still held down. Use `--lock` to ignore those.
 
+**`the menu cannot be shown in this terminal`** - the variable `TERM` is wrong or
+missing. In a normal terminal window it is fine.
+
+**The time in the status line is ahead or behind** - that is what `--speed` does.
+
 **No key stops it** - the lock is on. Press Ctrl-C.
 
 **`unknown setting` or `unknown section`** - a typing error in the configuration
@@ -381,7 +478,7 @@ Make a link instead, see [Install](#install).
 Yes. It is a Python program that only prints text. It never runs the commands you
 see and makes no network connections. It reads its own storylines, your
 configuration, and a few system details such as the processor name. It writes only
-when you use `--init-config`. The password prompts are part of the show: do not
+when you use `--init-config` or save in the menu, and only your configuration file. The password prompts are part of the show: do not
 type your own.
 
 Host names, people, companies, passwords, hashes and keys are random. Addresses

@@ -15,10 +15,11 @@ import time
 import tty
 
 sys.dont_write_bytecode = True
-from nsapp import config, engine  # noqa: E402
+from nsapp import __version__, config, engine  # noqa: E402
 from nsapp.classic import CLASSIC  # noqa: E402
 from nsapp.script import Script, StoryError  # noqa: E402
-from nsapp.shift import Night, estimate  # noqa: E402
+from nsapp.shift import GROUPS, Night, estimate  # noqa: E402
+from nsapp.status import Status  # noqa: E402
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 EXAMPLE = os.path.join(HERE, "nightshift.conf.example")
@@ -28,19 +29,29 @@ def load_stories():
     """All storylines by name: built in, in stories/, and the user's own."""
     play = {n: f for n, (f, _) in CLASSIC.items()}
     about = {n: a for n, (_, a) in CLASSIC.items()}
+    group = dict(GROUPS)
     for d in (os.path.join(HERE, "stories"), config.STORY_DIR):
         for p in sorted(glob.glob(os.path.join(d, "*.story"))):
             n = os.path.basename(p)[:-6]
             play[n] = Script(p)
-            about[n] = play[n].about
-    return play, about
+            about[n], group[n] = play[n].about, play[n].group
+    return play, about, group
 
 
-def choose(play, conf):
-    for n in conf.stories + conf.skip:
-        if n not in play:
-            raise config.ConfigError(f"unknown storyline '{n}', see --list")
-    names = [n for n in (conf.stories or play) if n not in conf.skip]
+def expand(names, group):
+    """Storylines by name, or a whole group at once."""
+    found = []
+    for n in names:
+        some = [n] if n in group else [m for m in group if group[m] == n]
+        if not some:
+            raise config.ConfigError(f"unknown storyline or group '{n}', see --list")
+        found += some
+    return list(dict.fromkeys(found))
+
+
+def choose(play, group, conf):
+    skip = expand(conf.skip, group)
+    names = [n for n in (expand(conf.stories, group) or play) if n not in skip]
     if not names:
         raise config.ConfigError("no storylines left to play")
     return {n: play[n] for n in names}
@@ -48,10 +59,12 @@ def choose(play, conf):
 
 def main():
     ap = argparse.ArgumentParser(description="Realistic hacking screensaver. Everything is fake; any key quits, or only Ctrl-C with --lock.")
-    ap.add_argument("--story", action="append", metavar="NAME", help="play only this storyline (can be repeated)")
+    ap.add_argument("--story", action="append", metavar="NAME", help="play only this storyline or group (can be repeated)")
+    ap.add_argument("--menu", action="store_true", help="choose storylines and settings, and save them")
     ap.add_argument("--list", action="store_true", help="list the storylines and how long they take")
     ap.add_argument("--hours", type=float, help="length of one shift (default 8)")
     ap.add_argument("--lock", action="store_true", help="ignore the keyboard, only Ctrl-C quits (not a security lock)")
+    ap.add_argument("--no-status", action="store_true", help="hide the line with clock and load at the bottom")
     ap.add_argument("--speed", type=float, help="speed factor (default 1.0)")
     ap.add_argument("--user", help="username shown in the prompt")
     ap.add_argument("--host", help="hostname shown in the prompt")
@@ -61,12 +74,28 @@ def main():
     ap.add_argument("--no-config", action="store_true", help="ignore the configuration file")
     ap.add_argument("--init-config", action="store_true", help="create a configuration file to fill in")
     ap.add_argument("--check-config", action="store_true", help="check the configuration and your own storylines")
+    ap.add_argument("--version", action="version", version=f"nightshift {__version__}")
     a = ap.parse_args()
 
     if a.init_config:
         print(f"Created {config.init(EXAMPLE)}\nOpen it in an editor and fill in what you like.")
         return
-    conf = config.Config() if a.no_config else config.load(a.config)
+    if a.menu and a.no_config:
+        ap.error("--menu needs a configuration file, it cannot be used with --no-config")
+    terminal = sys.stdin.isatty() and sys.stdout.isatty()
+    only = None
+    if a.menu:
+        if not terminal:
+            sys.exit("nightshift: needs a terminal")
+        from nsapp import menu           # only here, so that the rest works without curses
+        play, about, group = load_stories()
+        m = menu.Menu(config.read(a.config), a.config, EXAMPLE, play, about, group, lambda names: expand(names, group))
+        only = menu.show(m)
+        if only is None:
+            return
+        conf = m.conf                    # also what was changed but not saved
+    else:
+        conf = config.Config() if a.no_config else config.load(a.config)
     if a.hours is not None and not .5 <= a.hours <= 24:
         ap.error("--hours must be between 0.5 and 24")
     if a.speed is not None and a.speed <= 0:
@@ -78,23 +107,32 @@ def main():
         conf.prompt = "classic"
     if a.story:
         conf.stories, conf.skip = a.story, []
+    if only:
+        conf.stories, conf.skip = [only], []
+    if a.no_status:
+        conf.status = False
     engine.R.seed(a.seed)
-    play, about = load_stories()
+    play, about, group = load_stories()
+    chosen = choose(play, group, conf)
     if a.list or a.check_config:
-        chosen = choose(play, conf)
-        total = 0
-        for n in play:
+        total, last = 0, ""
+        for n in sorted(play, key=lambda n: (group[n] == "own", group[n], n)):
+            if a.list and group[n] != last:
+                last = group[n]
+                print(("\n" if total else "") + last.upper())
             m = estimate(play[n], conf) / 60
             total += m if n in chosen else 0
             if a.list:
-                print(f"{n:<12}{m:>3.0f} min  {about[n]}" + ("" if n in chosen else "  (off)"))
-        print(f"\n{len(chosen)} storylines, {total / 60:.1f} hours. The rest of a {conf.hours:g} hour shift is filled with logs, builds and breaks." if a.list
+                print(f"  {n:<13}{m:>3.0f} min  {about[n]}" + ("" if n in chosen else "  (off)"))
+        print(f"\n{len(chosen)} storylines, {total / 60:.1f} hours. One shift is {conf.hours:g} hours, with logs, builds and breaks in between." if a.list
               else f"OK: {a.config or config.PATH if a.config or os.path.exists(config.PATH) else 'no configuration file, using defaults'}, {len(chosen)} storylines")
         return
-    chosen = choose(play, conf)
-    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+    if not terminal:
         sys.exit("nightshift: needs a terminal")
-    night = Night(engine.Shell(engine.Term(conf.speed, a.lock or conf.lock), conf), conf, chosen, about)
+    term = engine.Term(conf.speed, a.lock or conf.lock)
+    night = Night(engine.Shell(term, conf), conf, chosen, about)
+    if conf.status:
+        term.bar = Status(conf, term.t)
 
     fd = sys.stdin.fileno()
     old = termios.tcgetattr(fd)
@@ -110,13 +148,14 @@ def main():
         m[3] &= ~termios.ISIG            # read ^C ourselves, ignore ^Z
         termios.tcsetattr(fd, termios.TCSANOW, m)
         engine.os_write("\x1b[?1049h\x1b[H\x1b[2J")
+        term.refresh()
         night.run()
     except (engine.Quit, KeyboardInterrupt):
         pass
     finally:
         time.sleep(.03)                  # swallow the rest of an escape sequence
         termios.tcsetattr(fd, termios.TCSAFLUSH, old)
-        engine.os_write("\x1b[0m\x1b[?1049l")
+        engine.os_write("\x1b[0m\x1b[r\x1b[?1049l")
 
 
 if __name__ == "__main__":

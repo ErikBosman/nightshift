@@ -1,5 +1,6 @@
 %title Traffic flood
 %about keeping a website up during a traffic flood
+%group defense
 %let vip = @{ext}
 %let asn = int 64496 64511
 %let ua = Mozilla/5.0 (compatible; pinger/@{int 1 4}.@{int 0 9})

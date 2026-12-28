@@ -1,5 +1,6 @@
 %title Radio
 %about listening to wireless sensors with a cheap receiver
+%group network
 %let id1 = int 20 250
 %let id2 = int 1000 9000
 %let door = hex 6

@@ -1,5 +1,6 @@
 %title Urgent update
 %about rolling out an urgent security update over all servers
+%group systems
 %let cv = CVE-@{now %Y}-@{int 10000 59999}
 %let old = 3.5.@{int 1 3}-1.fc@{fc}
 %let new = 3.5.@{int 5 7}-1.fc@{fc}

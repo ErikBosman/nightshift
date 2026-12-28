@@ -1,5 +1,6 @@
 %title Suspicious package
 %about comparing two releases of a package that suddenly phones home
+%group defense
 %let pkg = pick tiny-colorize;left-trimmer;date-humanly;env-loader-lite
 %let v = @{int 1 4}.@{int 2 19}
 %let host = @{badname}

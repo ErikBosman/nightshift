@@ -1,5 +1,6 @@
 %title Container image
 %about finding a private key in the layers of a container image
+%group testing
 %let tag = @{int 2 6}.@{int 0 14}.@{int 0 9}
 %let img = registry.@{dom}/@{project}:@{tag}
 %let l1 = hex 64

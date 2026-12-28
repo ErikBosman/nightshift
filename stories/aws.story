@@ -1,5 +1,6 @@
 %title AWS account
 %about reviewing an AWS account and an unexpected login
+%group defense
 %let acc = 111122223333
 %let key = AKIA@{HEX 16}
 %let rk = ASIA@{HEX 16}

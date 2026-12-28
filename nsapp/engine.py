@@ -43,13 +43,45 @@ class Term:
         self.speed = speed
         self.lock = lock                # only Ctrl-C quits
         self.t = time.time()
+        self.t0, self.m0 = self.t, time.monotonic()
         self.col = 0
         self.nl = 0                     # newlines since the last prompt
         self.hist = deque(maxlen=3000)  # to repaint after a full-screen program
         self.full = False
+        self.bar = None                 # status line, see status.py
+        self.seen = None                # window size the bar was made for
+        self.tick = 0
+        self.busy = (False, False)      # processor, network
+        self.task = ""
+
+    # -- window and status line -------------------------------------------
+    def window(self):
+        try:
+            return os.get_terminal_size(sys.stdout.fileno())
+        except OSError:
+            return shutil.get_terminal_size()
+
+    def has_bar(self, w):
+        return self.bar is not None and w.lines >= 10 and w.columns >= 30
 
     def size(self):
-        return shutil.get_terminal_size()
+        """The part of the window that the shell can use."""
+        w = self.window()
+        return os.terminal_size((w.columns, w.lines - self.has_bar(w)))
+
+    def refresh(self, t=None):
+        """Draw the status line. It sits outside the part that scrolls."""
+        if self.bar is None:
+            return
+        w = self.window()
+        if w != self.seen:
+            self.seen = w
+            self.emit(f"\x1b7\x1b[1;{w.lines - self.has_bar(w)}r\x1b8")
+            if not self.full:
+                self.repaint()
+        self.bar.step(self.t if t is None else t, self.busy)
+        if self.has_bar(w):
+            self.emit(f"\x1b7\x1b[{w.lines};1H{self.bar.line(w.columns, self.task)}\x1b[K\x1b8")
 
     def emit(self, s):
         os_write(s)
@@ -71,6 +103,12 @@ class Term:
         self.hist.clear()
         self.emit("\x1b[H\x1b[2J")
         self.col = self.nl = 0
+        self.refresh()
+
+    def repaint(self):
+        rows = self.size().lines
+        text = "".join(self.hist).split("\n")[-3 * rows:]
+        self.emit("\x1b[0m\x1b[H\x1b[2J" + "\n".join(text))
 
     def fullscreen(self, on):
         """Like the alternate screen of vim or less: put the old text back after."""
@@ -78,22 +116,31 @@ class Term:
         if on:
             self.emit("\x1b[H\x1b[2J")
         else:
-            rows = self.size().lines
-            text = "".join(self.hist).split("\n")[-3 * rows:]
-            self.emit("\x1b[0m\x1b[H\x1b[2J" + "\n".join(text))
+            self.repaint()
             self.col = 0
+        self.refresh()
 
     def sleep(self, d):
         self.t += d
-        end = time.monotonic() + d / self.speed
+        end = self.m0 + (self.t - self.t0) / self.speed     # from one fixed start, so that no delay adds up
         while True:
-            left = end - time.monotonic()
-            if select.select([sys.stdin], [], [], max(0, left))[0]:
+            now = time.monotonic()
+            until = end if self.bar is None else min(end, self.tick)
+            if select.select([sys.stdin], [], [], max(0, until - now))[0]:
                 data = os.read(sys.stdin.fileno(), 1024)
                 if not self.lock or not data or b"\x03" in data:
                     raise Quit
-            if left <= 0:
-                return
+            now = time.monotonic()
+            if self.bar is not None and now >= self.tick:
+                t = self.t - max(0, end - now) * self.speed
+                self.refresh(t)
+                self.tick = now + (1.001 - t % 1 if self.speed == 1 else 1)
+            if now >= end:
+                break
+        late = time.time() - self.t if self.speed == 1 else now - end
+        if late > 5:                    # the computer slept, or we were paused
+            self.t += late if self.speed == 1 else 0
+            self.t0, self.m0 = self.t, now
 
     def fmt(self, f):
         return time.strftime(f, time.localtime(self.t))
@@ -109,11 +156,19 @@ class DryTerm(Term):
     def size(self):
         return os.terminal_size((120, 40))
 
+    def refresh(self, t=None):
+        pass
+
     def emit(self, s):
         pass
 
     def sleep(self, d):
         self.t += d
+
+
+def kind(text):
+    from .status import kind as k       # status.py needs R from here
+    return k(text)
 
 
 class Shell:
@@ -153,6 +208,7 @@ class Shell:
                 p = p.replace("{" + k + "}", v)
             p = p.rstrip() + " "
         read = min(15, self.t.nl * .24) * R.uniform(.45, 1.1)
+        self.t.busy = (False, False)
         self.t.write(p)
         self.t.nl = 0
         self.t.sleep(read)              # reading what just scrolled by
@@ -210,6 +266,8 @@ class Shell:
         self.wait(.12, .6)
         self.out()
         self.t.nl = 0
+        if not self.remote and not text.startswith("ssh "):
+            self.t.busy = kind(text)
         if text.lstrip("«").startswith("sudo ") and not self.remote and self.t.t > self.sudo_until:
             self.wait(.1, .2)
             self.secret(f"[sudo] password for {self.user}: ")

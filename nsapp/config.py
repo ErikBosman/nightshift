@@ -6,7 +6,10 @@ import ipaddress
 import os
 import re
 import socket
+import tempfile
 import unicodedata
+
+from .status import COLORS, DEFAULT, ITEMS
 
 DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "nightshift")
 PATH = os.path.join(DIR, "nightshift.conf")
@@ -18,6 +21,7 @@ KNOWN = {
     "people": ["names"],
     "personal": ["projects", "servers", "todo", "thoughts"],
     "shift": ["hours", "speed", "stories", "skip", "breaks", "lock"],
+    "status": ["show", "items", "color"],
     "variables": None,
 }
 
@@ -57,22 +61,32 @@ class Config:
         self.hours, self.speed, self.breaks = 8.0, 1.0, True
         self.lock = False
         self.stories, self.skip = [], []
+        self.status, self.status_items, self.status_color = True, list(DEFAULT), "plain"
         self.variables = {}
 
 
-def load(path=None):
-    """Settings from `path`, or from the default file if there is one."""
-    cf = Config()
+def read(path=None):
+    """The raw file at `path`, or at the default place if there is one."""
+    cp = configparser.ConfigParser(interpolation=None)
     if path is None:
         if not os.path.exists(PATH):
-            return cf
+            return cp
         path = PATH
-    cp = configparser.ConfigParser(interpolation=None)
     try:
         with open(path, encoding="utf-8") as f:
             cp.read_file(f)
     except (OSError, UnicodeDecodeError, configparser.Error) as e:
         raise ConfigError(f"cannot read {path}: {e}")
+    return cp
+
+
+def load(path=None):
+    return check(read(path), path or PATH)
+
+
+def check(cp, path):
+    """The settings in a file that was read, or a ConfigError that says what is wrong."""
+    cf = Config()
 
     def bad(sec, key, why):
         raise ConfigError(f"{path}: [{sec}] {key}: {why}")
@@ -157,6 +171,21 @@ def load(path=None):
             if v not in configparser.ConfigParser.BOOLEAN_STATES:
                 bad("shift", key, "must be yes or no")
             setattr(cf, key, configparser.ConfigParser.BOOLEAN_STATES[v])
+    v = get("status", "show").lower()
+    if v:
+        if v not in configparser.ConfigParser.BOOLEAN_STATES:
+            bad("status", "show", "must be yes or no")
+        cf.status = configparser.ConfigParser.BOOLEAN_STATES[v]
+    v = [x.lower() for x in items(get("status", "items"))]
+    for x in v:
+        if x not in ITEMS:
+            bad("status", "items", f"unknown item '{x}', choose from: {', '.join(ITEMS)}")
+    cf.status_items = v or cf.status_items
+    v = get("status", "color").lower()
+    if v:
+        if v not in COLORS:
+            bad("status", "color", f"must be one of: {', '.join(COLORS)}")
+        cf.status_color = v
     cf.stories, cf.skip = items(get("shift", "stories")), items(get("shift", "skip"))
     if cp.has_section("variables"):
         for k, v in cp["variables"].items():
@@ -204,3 +233,68 @@ def init(example):
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         f.write(text)
     return PATH
+
+
+def edit(text, changes):
+    """Put new values in the text of a configuration file, and leave the rest as it is.
+
+    `changes` maps (section, key) to a value, or to None for the default.
+    """
+    lines = text.split("\n")
+    while lines and not lines[-1].strip():
+        lines.pop()
+    head = re.compile(r"\s*\[([^]]+)\]")
+    for (sec, key), val in changes.items():
+        new = []
+        if val is not None:
+            new = [f"{key} = {val}"] if "\n" not in val else [f"{key} ="] + ["    " + x for x in val.split("\n")]
+        start = next((i for i, ln in enumerate(lines) if (m := head.match(ln)) and m.group(1) == sec), None)
+        if start is None:
+            if new:
+                lines += ["", f"[{sec}]"] + new
+            continue
+        end = next((i for i in range(start + 1, len(lines)) if head.match(lines[i])), len(lines))
+        have = next((i for i in range(start + 1, end) if re.match(rf"{re.escape(key)}\s*[=:]", lines[i], re.I)), None)
+        if have is not None:
+            stop = have + 1             # indented lines belong to the value
+            while stop < end and lines[stop][:1] in (" ", "\t") and lines[stop].strip():
+                stop += 1
+            lines[have:stop] = new
+            continue
+        note = next((i for i in range(start + 1, end) if re.match(rf"#\s?{re.escape(key)}\s*=", lines[i])), None)
+        if note is not None:            # after the example, which can be a list
+            at = note + 1
+            while at < end and re.match(r"#\s{2,}\S", lines[at]):
+                at += 1
+        else:
+            at = end
+            while not lines[at - 1].strip():
+                at -= 1
+        lines[at:at] = new
+    return "\n".join(lines) + "\n"
+
+
+def save(changes, path, example):
+    """Write changed settings to `path`. The old file stays if anything is wrong."""
+    if path is None:
+        path = PATH
+        if not os.path.exists(path):
+            init(example)
+    path = os.path.realpath(path)
+    try:
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        mode = os.stat(path).st_mode & 0o777
+        fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".nightshift")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                f.write(edit(text, changes))
+            check(read(tmp), path)
+            os.chmod(tmp, mode)
+            os.replace(tmp, path)
+        except BaseException:
+            os.unlink(tmp)
+            raise
+    except OSError as e:
+        raise ConfigError(f"cannot save: {e}") from None
+    return path

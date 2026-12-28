@@ -1,5 +1,7 @@
 # nightshift configuration
 #
+# Easier than editing this file: nightshift --menu
+#
 # Everything here is optional. Remove the # in front of a line to use it.
 # Lists can be on one line with commas, or one item per line, indented.
 #
@@ -48,12 +50,20 @@
 # Length of one night, 0.5 to 24 hours.
 #hours = 8
 #speed = 1.0
-# Only these storylines, or all but these. See: nightshift --list
+# Only these storylines or groups, or all but these. See: nightshift --list
 #stories = pentest, incident
 #skip = plant
 #breaks = yes
 # Ignore the keyboard, only Ctrl-C quits. This is not a security lock.
 #lock = no
+
+[status]
+# The line at the bottom. The load on it is made up, the clock is real.
+#show = yes
+# Choose from: host, task, cpu, temp, memory, load, network, uptime, date, time
+#items = host, task, cpu, memory, load, network, date, time
+# plain, inverse, green or blue
+#color = plain
 
 [variables]
 # Your own values for your own storylines, used there as @{name}.

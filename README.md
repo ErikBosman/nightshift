@@ -10,14 +10,20 @@ USER         PID    PPID %CPU     ELAPSED COMMAND
 apache    744948       1  389  1-02:00:28 [kworker/u9:2-events]
 mysql       1204       1  1.8 235-04:11:09 /usr/libexec/mariadbd --basedir=/usr
 [root@web04 ~]# # kernel thread owned by apache, sure
+
+ fedora  incident 3/32     cpu  12%  mem 39%  load 0.61 0.48 0.40  net ↓  4 kB/s ↑  1 kB/s  Mon 28 Dec 2026  02:14:07
 ```
 
 - **A whole night.** One shift takes about 8 hours: it starts with a to-do list,
   works through the storylines, and ends with a handover for the day shift. In
   between there are logs to watch, builds, backups and breaks.
-- **30 storylines**, about 5 hours of them, with new made-up details every time.
-- **Your own details.** Fill in a [configuration file](GUIDE.md#make-it-yours)
-  with your computer, projects, colleagues and to-do list.
+- **55 storylines**, more than 10 hours of them, so that two nights are never the
+  same. All details are made up again every time.
+- **A status line** with the time, the date, and processor, memory and network
+  load that goes up when a build or download is "running".
+- **A menu** to choose storylines and settings, and to save them.
+- **Your own details.** Fill in [your computer, projects, colleagues and to-do
+  list](GUIDE.md#make-it-yours), in the menu or in a configuration file.
 - **Your own storylines**, written as [plain text files](GUIDE.md#write-your-own-storyline).
 - **Optional lock**, so that only Ctrl-C stops it.
 
@@ -36,12 +42,12 @@ git clone https://github.com/ErikBosman/nightshift.git
 ./nightshift/nightshift
 ```
 
-Any key quits and gives you your terminal back. To make a configuration file and
-fill in your own details:
+Any key quits and gives you your terminal back. To choose storylines, fill in your
+own details and save it all:
 
 ```bash
-./nightshift/nightshift --init-config
+./nightshift/nightshift --menu
 ```
 
-See the **[user guide](GUIDE.md)** for installation, options, the configuration
-file, all storylines, starting it automatically and troubleshooting.
+See the **[user guide](GUIDE.md)** for installation, options, the menu, the
+configuration file, all storylines, starting it automatically and troubleshooting.

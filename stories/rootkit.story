@@ -1,5 +1,6 @@
 %title Hidden process
 %about finding a process that hides itself, with eBPF
+%group forensics
 %let hp = int 41000 99000
 %let port = int 41000 60000
 %let mod = pick nf_conntrak;snd_hda_cor;usb_storag;xt_recentx

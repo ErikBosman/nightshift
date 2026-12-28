@@ -1,5 +1,6 @@
 %title Plant network
 %about listening in on a factory network, hands off
+%group network
 %let plc = @{net}.21
 %let plc2 = @{net}.22
 %let hmi = @{net}.50

@@ -1,5 +1,6 @@
 %title Phishing mail
 %about taking a phishing mail apart, from headers to attachment
+%group defense
 %let n = int 1000 9999
 %let t0 = epoch 7h
 %let kit = pick docs-share;secure-invoice;mail-verify

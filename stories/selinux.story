@@ -1,5 +1,6 @@
 %title SELinux
 %about fixing a service that SELinux blocks, without turning it off
+%group systems
 %let port = int 8900 8999
 %let pid = int 20000 90000
 %let t0 = epoch 11m

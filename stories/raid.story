@@ -1,5 +1,6 @@
 %title Failing disk
 %about replacing a dying disk in a storage server
+%group systems
 %let sn = HEX 8
 %let nn = HEX 8
 %log nas01, disk alarm

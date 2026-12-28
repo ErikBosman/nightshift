@@ -1,5 +1,6 @@
 %title Disk image
 %about recovering deleted files from a disk image
+%group forensics
 %let start = 1128448
 %let ino = int 41000 88000
 %let sz = int 180000 900000

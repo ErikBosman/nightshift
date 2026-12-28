@@ -1,5 +1,6 @@
 %title Database
 %about finding out who read too much in a database
+%group forensics
 %let t0 = epoch 38h
 %let rows = int 41000 98000
 %let ip = ip

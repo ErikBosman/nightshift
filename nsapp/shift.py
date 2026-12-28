@@ -8,6 +8,10 @@ from .world import World
 LONGEST_GAP = 12 * 60
 
 
+GROUPS = {"pentest": "testing", "firmware": "testing", "fuzzing": "testing", "cluster": "testing", "capture": "forensics",
+          "memory": "forensics", "incident": "defense", "puzzles": "code"}      # of the storylines in classic.py
+
+
 def estimate(story, conf):
     """How long a storyline takes, by playing it silently at full speed."""
     state = R.getstate()
@@ -44,6 +48,7 @@ class Night:
     def begin(self, plan):
         sh = self.sh
         sh.cwd = "~"
+        sh.t.task = "shift"
         self.todo = [f"[ ] {self.about[n]}" for n in plan] + [f"[ ] {t}" for t in self.conf.todo]
         f = f"shift/{sh.t.fmt('%Y-%m-%d')}.md"
         sh.cmd(f"cat {f}")
@@ -53,6 +58,7 @@ class Night:
 
     def finish(self):
         sh = self.sh
+        sh.t.task = "handover"
         sh.cwd = "~"
         sh.cmd(f"sed -i 's/^\\[ \\]/[x]/' {self.file} && tail -5 {self.file}", (4, 9))
         sh.lines("\n".join(t.replace("[ ]", "[x]") for t in self.todo[-5:]))
@@ -94,7 +100,9 @@ class Night:
             t0 = sh.t.t
             self.begin(plan)
             for i, name in enumerate(plan):
+                sh.t.task = f"{name} {i + 1}/{len(plan)}"
                 self.stories[name](sh, World(self.conf))
+                sh.t.task = f"{i + 1}/{len(plan)}"
                 rest = plan[i + 1:]
                 spare = goal - (sh.t.t - t0) - sum(self.cost[n] for n in rest)
                 gap = spare / (len(rest) + 1)

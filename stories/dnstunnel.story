@@ -1,5 +1,6 @@
 %title DNS tunnel
 %about digging a data tunnel out of DNS logs
+%group forensics
 %let host = ip
 %let ws = ws-@{int 100 499}
 %let z = @{pick ns-telemetry;px-status;img-cache}.example

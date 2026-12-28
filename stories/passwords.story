@@ -1,5 +1,6 @@
 %title Password audit
 %about a yearly check on weak passwords, on paper and approved
+%group testing
 %let tot = int 380 940
 %let hit = calc tot * 23 // 100
 %let old = int 40 90
