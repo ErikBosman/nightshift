@@ -53,6 +53,10 @@
 # Only these storylines or groups, or all but these. See: nightshift --list
 #stories = pentest, incident
 #skip = plant
+# The funny storylines are off by default, those about AI are on.
+# Both can be: no, yes, or only.
+#funny = no
+#ai = yes
 #breaks = yes
 # Now and then a second terminal window next to the first, when there is room.
 #windows = yes

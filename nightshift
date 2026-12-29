@@ -18,7 +18,7 @@ sys.dont_write_bytecode = True
 from nsapp import __version__, config, engine  # noqa: E402
 from nsapp.classic import CLASSIC  # noqa: E402
 from nsapp.script import Script, StoryError  # noqa: E402
-from nsapp.shift import GROUPS, Night, estimate  # noqa: E402
+from nsapp.shift import GROUPS, Night, estimate, wanted  # noqa: E402
 from nsapp.status import Status  # noqa: E402
 from nsapp.windows import Windows  # noqa: E402
 
@@ -51,8 +51,7 @@ def expand(names, group):
 
 
 def choose(play, group, conf):
-    skip = expand(conf.skip, group)
-    names = [n for n in (expand(conf.stories, group) or play) if n not in skip]
+    names = wanted(group, conf, lambda names: expand(names, group))
     if not names:
         raise config.ConfigError("no storylines left to play")
     return {n: play[n] for n in names}
@@ -61,6 +60,8 @@ def choose(play, group, conf):
 def main():
     ap = argparse.ArgumentParser(description="Realistic hacking screensaver. Everything is fake; any key quits, or only Ctrl-C with --lock.")
     ap.add_argument("--story", action="append", metavar="NAME", help="play only this storyline or group (repeat it to play several, in that order)")
+    for g, what in (("funny", "the funny storylines, which are off by default"), ("ai", "the storylines about AI")):
+        ap.add_argument("--" + g, nargs="?", const="yes", choices=("yes", "no", "only"), help=f"{what}: yes, no, or only those")
     ap.add_argument("--menu", action="store_true", help="choose storylines and settings, and save them")
     ap.add_argument("--list", action="store_true", help="list the storylines and how long they take")
     ap.add_argument("--hours", type=float, help="length of one shift (default 8)")
@@ -98,6 +99,8 @@ def main():
         conf = m.conf                    # also what was changed but not saved
     else:
         conf = config.Config() if a.no_config else config.load(a.config)
+    if a.story and (a.funny or a.ai):
+        ap.error("--story already says what to play; use for example --story funny")
     if a.hours is not None and not .5 <= a.hours <= 24:
         ap.error("--hours must be between 0.5 and 24")
     if a.speed is not None and a.speed <= 0:
@@ -107,16 +110,25 @@ def main():
             setattr(conf, k, getattr(a, k))
     if a.classic:
         conf.prompt = "classic"
-    if a.story:
-        conf.stories, conf.skip = a.story, []
-    if only:
-        conf.stories, conf.skip = [only], []
+    if a.story or only:
+        conf.stories, conf.skip = [only] if only else a.story, []
+        conf.funny = conf.ai = "no"
     if a.no_status:
         conf.status = False
     if a.no_windows:
         conf.windows = False
     engine.R.seed(a.seed)
     play, about, group = load_stories()
+    for g in config.SPECIAL:             # these options win over the lists in the configuration
+        if getattr(a, g) and not only:
+            setattr(conf, g, getattr(a, g))
+            mine = [n for n in group if group[n] == g]
+            if getattr(a, g) == "no":
+                conf.skip = conf.skip + mine
+            else:
+                conf.stories = conf.stories and conf.stories + mine
+                if set(mine) <= set(expand(conf.skip, group)):
+                    conf.skip = [n for n in expand(conf.skip, group) if n not in mine]
     chosen = choose(play, group, conf)
     if a.list or a.check_config:
         total, last = 0, ""

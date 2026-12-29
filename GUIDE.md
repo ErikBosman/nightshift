@@ -97,6 +97,8 @@ nightshift --hours 2
 | `--menu` | choose storylines and settings, and save them |
 | `--list` | list the storylines with their length and exit |
 | `--story NAME` | play only this storyline or group; repeat it to play several in that order |
+| `--funny` | also play the funny storylines; `--funny only` plays nothing else |
+| `--ai no` | leave out the storylines about AI; `--ai only` plays nothing else |
 | `--hours N` | length of one shift, from 0.5 to 24 (default 8) |
 | `--lock` | ignore the keyboard, only Ctrl-C quits |
 | `--no-windows` | never open a second terminal window |
@@ -120,6 +122,10 @@ nightshift --story incident --story memory
 ```
 
 ```bash
+nightshift --funny only
+```
+
+```bash
 nightshift --user sam --host fedora --speed 1.3
 ```
 
@@ -135,8 +141,8 @@ nightshift --menu
 Move with the arrow keys and choose with Enter. Under **Storylines** you turn
 storylines on and off with Space, one at a time or a whole group. `a` turns all of
 them on, `n` none, and `p` plays the current one right away. The other pages hold
-the length of the shift, the lock, the status line, and your own names, projects
-and to-do list.
+the length of the shift, the funny and the AI storylines (no, yes, or only
+those), the lock, the status line, and your own names, projects and to-do list.
 
 **Save** (or `s`) writes your choices to the configuration file, and makes that file
 if you do not have one. Comments and other settings in it stay as they are.
@@ -232,7 +238,9 @@ Lists go on one line with commas, or one item per line, indented.
 | | `todo` | your to-do list, shown at the start of a shift, one per line |
 | | `thoughts` | things you would mutter, one per line |
 | `[shift]` | `hours`, `speed` | same as the options |
-| | `stories`, `skip` | only these storylines or groups, or all but these |
+| | `stories`, `skip` | only these storylines or groups, or all but these; what you name in `stories` plays, whatever `funny` and `ai` say, unless one of them is `only` |
+| | `funny` | the funny storylines: `no` (default), `yes` or `only` |
+| | `ai` | the storylines about AI: `yes` (default), `no` or `only` |
 | | `breaks` | `no` leaves out the quiet moments |
 | | `windows` | `no` never opens a second terminal window |
 | | `lock` | `yes` is the same as `--lock` |
@@ -253,8 +261,10 @@ They play in random order, and which ones come is not shown in advance. With
 `--story` you decide: they play in the order in which you name them. You can use
 the name of a group instead of a storyline, for example `--story network`.
 
-One night of 8 hours takes about 30, and the next night continues with the rest,
-so nothing repeats before all of them came by. Times are at normal speed.
+There are 100: 89 that play by default and 11 funny ones that you switch on
+yourself. One night of 8 hours takes about 30, and if you leave it running the next
+night continues with the rest, so nothing repeats before all of them came by. Times are at
+normal speed.
 
 ### Tests with permission: `testing`
 
@@ -266,9 +276,14 @@ so nothing repeats before all of them came by. Times are at normal speed.
 | `container` | A private key that was deleted from a container image, but not really | 10 min |
 | `firmware` | Unpacking router firmware, reading disassembly, running its web server in an emulator | 8 min |
 | `fuzzing` | Fuzzing a C parser until it crashes, then writing and testing the fix | 7 min |
+| `graphql` | An API that answers more than was asked | 10 min |
 | `passwords` | An approved check on weak passwords | 8 min |
 | `pentest` | Network scan, a leaked `.git` directory, root on a web server, a cracked service password, domain admin, and the report | 17 min |
+| `segment` | Can a visitor reach the servers, yes or no | 9 min |
+| `shop` | Buying a bicycle for one cent, in the test shop | 15 min |
 | `sso` | Logging in as somebody else, by typing another address | 16 min |
+| `subdomain` | Looking for DNS names that point to nothing | 12 min |
+| `upload` | How much a form for profile pictures really accepts | 12 min |
 | `webapi` | A web API where one route forgets to check the owner | 12 min |
 
 ### Attacks, and stopping them: `defense`
@@ -276,15 +291,21 @@ so nothing repeats before all of them came by. Times are at normal speed.
 | Name | What happens | Time |
 | --- | --- | --- |
 | `aws` | A quiet account review that turns into an incident | 13 min |
+| `canary` | A fake password that somebody tried to use | 11 min |
 | `ddos` | Keeping a web shop up during a flood of searches | 13 min |
 | `extension` | A browser extension that was sold, and what the new owner added | 15 min |
 | `honeypot` | What visitors typed on a fake server, and one who was not a script | 8 min |
 | `incident` | A web server at full load: the fake kernel thread, how it got in, saving evidence | 7 min |
 | `npm` | Two releases of a package, and what the new one sends home | 10 min |
+| `oauth` | An app that reads the mail, with permission | 13 min |
+| `persist` | A cleaned server where the visitor returns every night | 11 min |
 | `phishing` | A phishing mail, from the headers to the reply to a colleague | 9 min |
 | `pipeline` | Who could have changed our releases, and closing that door | 14 min |
 | `ransom` | Files with a strange name: stopping it, then getting everything back | 14 min |
 | `secrets` | Old keys in git history, and which ones still work | 12 min |
+| `skimmer` | A script on the payment page that copies along | 12 min |
+| `sshflood` | Thousands of guesses a day, and one that was right | 10 min |
+| `webshell` | A strange file between the pictures of a website | 12 min |
 
 ### Finding out what happened: `forensics`
 
@@ -292,11 +313,16 @@ so nothing repeats before all of them came by. Times are at normal speed.
 | --- | --- | --- |
 | `capture` | A workstation that calls the same address every minute: tshark, Zeek and a list of indicators | 6 min |
 | `database` | Who exported the whole customers table, and why | 9 min |
+| `deleted` | A folder that disappeared, and the question who did it | 9 min |
 | `disk` | Recovering deleted files from a laptop image and building a timeline | 10 min |
 | `dnstunnel` | Files leaving the building through DNS queries | 11 min |
+| `leaver` | What went along with an employee who left | 12 min |
 | `macro` | A Word document, taken apart without opening it | 12 min |
 | `memory` | A Windows memory image in Volatility, from an attachment to injected code | 5 min |
+| `pdf` | Two versions of one contract, and only one is right | 9 min |
+| `photo` | Is this picture of the damage really from yesterday | 9 min |
 | `rootkit` | Half the processor in use and no process that uses it | 12 min |
+| `router` | A home router that sends people to the wrong bank | 13 min |
 | `usbstick` | A USB stick from the car park, opened the careful way | 16 min |
 | `winlogs` | An intruder's hour in Windows event logs | 13 min |
 
@@ -304,12 +330,18 @@ so nothing repeats before all of them came by. Times are at normal speed.
 
 | Name | What happens | Time |
 | --- | --- | --- |
+| `arp` | A printer and a server that share one address | 13 min |
 | `bgp` | Traffic that takes a detour through somebody else's network | 14 min |
+| `certchain` | A certificate that is fine everywhere, except where it is not | 13 min |
+| `dhcp` | Computers that get an address from a stranger | 13 min |
 | `dnssec` | A domain that half of the world cannot find | 12 min |
+| `ipv6` | Every website waits a moment, for no reason | 11 min |
 | `loop` | One cable under a desk takes down a whole office | 12 min |
 | `mailauth` | Why our own invoices land in the spam folder | 13 min |
 | `plant` | Listening in on a factory network without touching anything | 12 min |
 | `radio` | Wireless sensors around a server room | 14 min |
+| `voip` | Phone calls that break up every day at the same time | 11 min |
+| `vpn` | A VPN that works, except for everything that is big | 12 min |
 | `wifi` | An access point with our name that is not ours | 15 min |
 
 ### Keeping servers running: `systems`
@@ -317,9 +349,13 @@ so nothing repeats before all of them came by. Times are at normal speed.
 | Name | What happens | Time |
 | --- | --- | --- |
 | `boot` | A server that stays in the emergency shell after an update | 11 min |
+| `btrfs` | A disk that returns the wrong data, without an error | 17 min |
 | `clock` | Nobody can log in, because of seven minutes | 13 min |
+| `diskfull` | A full disk on which no large file can be found | 12 min |
 | `drift` | What runs in the cloud, compared with what the code says | 20 min |
 | `hang` | A program that waits for five hours and says nothing | 9 min |
+| `mailqueue` | Two automatic replies that found each other | 15 min |
+| `panic` | A server that restarts at night and says nothing about it | 12 min |
 | `patching` | An urgent library update over all servers | 13 min |
 | `raid` | Replacing a dying disk in a storage server | 8 min |
 | `restore` | Putting a backup back on an empty machine, with only the manual | 17 min |
@@ -327,6 +363,7 @@ so nothing repeats before all of them came by. Times are at normal speed.
 | `slowquery` | A page that takes nine seconds, and the index that was missing | 11 min |
 | `sshcert` | Hundreds of old SSH keys replaced by certificates | 14 min |
 | `tls` | An expired certificate, and the next one that would have | 12 min |
+| `upgrade` | Moving a database four versions ahead, in one night | 19 min |
 
 ### Programs and puzzles: `code`
 
@@ -343,6 +380,41 @@ so nothing repeats before all of them came by. Times are at normal speed.
 
 In `puzzles` the maths is real: you can copy the numbers and factor the key
 yourself. The key that `crackme` shows really belongs to the name.
+
+### Artificial intelligence: `ai`
+
+These play along with the rest. Leave them out with `--ai no`, or play nothing else
+with `--ai only`.
+
+| Name | What happens | Time |
+| --- | --- | --- |
+| `agent` | An AI that repaired the software in its own way | 13 min |
+| `chatbot` | A chatbot that can be talked into anything | 14 min |
+| `injection` | A mail that is not meant for the reader, but for the AI | 11 min |
+| `modelfile` | A downloaded AI model that does more than calculate | 14 min |
+| `ragleak` | An internal AI search that knows the salaries | 14 min |
+| `voiceclone` | A phone call from somebody who did not call | 13 min |
+| `weirdmodel` | An AI that suddenly gives strange answers | 20 min |
+
+### Not entirely serious: `funny`
+
+These are **off by default**, because nobody believes the screen any more after a
+coffee machine with feelings. Add them with `--funny`, or play nothing else with
+`--funny only`.
+
+| Name | What happens | Time |
+| --- | --- | --- |
+| `coffee` | The coffee machine is online, and it has an opinion | 10 min |
+| `dog` | An account that belongs to somebody who does not exist, on two legs at least | 9 min |
+| `duck` | Explaining a bug to a rubber duck that has seen it all | 10 min |
+| `fridge` | A smart fridge that sends far too much mail | 9 min |
+| `goldfish` | The best trader of the company lives in a bowl | 13 min |
+| `haunted` | A printer that prints messages at night | 12 min |
+| `keyboardcat` | Somebody typed very strange commands on a server | 12 min |
+| `microwave` | A mysterious radio signal, every day around noon | 12 min |
+| `standup` | A video meeting that is still going on, and who is in it | 11 min |
+| `vacuum` | A device that walks through the building at night | 12 min |
+| `vimexit` | A colleague who has been in vim for months and does not dare to ask | 10 min |
 
 Commands that print nothing did find nothing, just as on a real system.
 

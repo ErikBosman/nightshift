@@ -18,8 +18,13 @@ mysql       1204       1  1.8 235-04:11:09 /usr/libexec/mariadbd --basedir=/usr
 - **A whole night.** One shift takes about 8 hours: someone sits down,
   works through the storylines, and ends with a handover for the day shift. In
   between there are logs to watch, builds, backups and breaks.
-- **55 storylines**, more than 10 hours of them, so that two nights are never the
+- **100 storylines**, almost 20 hours of them, so that two nights are never the
   same. All details are made up again every time.
+- **AI, if you like.** Seven storylines are about chatbots, agents and cloned
+  voices. Leave them out with `--ai no`, or watch only those with `--ai only`.
+- **Funny ones, if you dare.** Eleven storylines are not serious at all: a coffee
+  machine that thinks it is a teapot, a colleague stuck in vim for a year. They are
+  off until you say `--funny`, or `--funny only`.
 - **Familiar programs.** btop, htop, iftop, mc, ncdu and tig come by, all showing
   the same made-up computer. And `sl`, `cowsay` and friends, when nobody is looking.
 - **More windows.** Now and then a second or third terminal window opens next to

@@ -15,12 +15,14 @@ DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.c
 PATH = os.path.join(DIR, "nightshift.conf")
 STORY_DIR = os.path.join(DIR, "stories")
 
+SPECIAL = {"funny": "no", "ai": "yes"}     # groups with their own setting: no, yes or only
+
 KNOWN = {
     "operator": ["user", "host", "prompt", "cpu", "interface", "lan_ip", "vpn_ip", "fedora_release"],
     "client": ["organizations", "domain_suffix", "networks"],
     "people": ["names"],
     "personal": ["projects", "servers", "todo", "thoughts"],
-    "shift": ["hours", "speed", "stories", "skip", "breaks", "windows", "lock"],
+    "shift": ["hours", "speed", "stories", "skip", "breaks", "windows", "lock", "funny", "ai"],
     "status": ["show", "items", "color"],
     "variables": None,
 }
@@ -61,6 +63,7 @@ class Config:
         self.hours, self.speed, self.breaks = 8.0, 1.0, True
         self.windows, self.lock = True, False
         self.stories, self.skip = [], []
+        self.funny, self.ai = SPECIAL["funny"], SPECIAL["ai"]
         self.status, self.status_items, self.status_color = True, list(DEFAULT), "plain"
         self.variables = {}
 
@@ -171,6 +174,13 @@ def check(cp, path):
             if v not in configparser.ConfigParser.BOOLEAN_STATES:
                 bad("shift", key, "must be yes or no")
             setattr(cf, key, configparser.ConfigParser.BOOLEAN_STATES[v])
+    for key in SPECIAL:
+        v = get("shift", key).lower()
+        if v and v != "only":
+            if v not in configparser.ConfigParser.BOOLEAN_STATES:
+                bad("shift", key, "must be yes, no or only")
+            v = "yes" if configparser.ConfigParser.BOOLEAN_STATES[v] else "no"
+        setattr(cf, key, v or SPECIAL[key])
     v = get("status", "show").lower()
     if v:
         if v not in configparser.ConfigParser.BOOLEAN_STATES:

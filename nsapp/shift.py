@@ -1,6 +1,7 @@
 """Planning a night: which storylines, in what order, and what happens between."""
 import time
 
+from .config import SPECIAL
 from .engine import R, DryTerm, Shell
 from .fun import FUN
 from .screen import fits
@@ -13,6 +14,19 @@ LONGEST_GAP = 12 * 60
 
 GROUPS = {"pentest": "testing", "firmware": "testing", "fuzzing": "testing", "cluster": "testing", "capture": "forensics",
           "memory": "forensics", "incident": "defense", "puzzles": "code"}      # of the storylines in classic.py
+
+
+def wanted(group, conf, expand):
+    """The storylines that these settings ask for, in no particular order."""
+    only = [g for g in SPECIAL if getattr(conf, g) == "only"]
+    if only:
+        names = [n for n in group if group[n] in only]
+    elif conf.stories:                  # named, so no other setting matters
+        names = expand(conf.stories)
+    else:
+        names = [n for n in group if getattr(conf, group[n], "yes") != "no" or group[n] not in SPECIAL]
+    skip = expand(conf.skip)
+    return [n for n in names if n not in skip]
 
 
 def estimate(story, conf):

@@ -3,15 +3,18 @@ import curses
 import locale
 
 from . import __version__, config
-from .shift import estimate
+from .shift import estimate, wanted
 from .status import COLORS, ITEMS
 
 YES = ("yes", "no")
+GROUP = ("no", "yes", "only")
 # section, key, label, kind, help. A kind is a tuple of choices, "text", "list" (commas) or "lines" (;).
 PAGES = [
     ("Shift", [
         ("shift", "hours", "Hours", "text", "length of one shift, 0.5 to 24"),
         ("shift", "speed", "Speed", "text", "1 is normal, 2 is twice as fast"),
+        ("shift", "funny", "Funny stories", GROUP, "no, yes, or only those"),
+        ("shift", "ai", "AI stories", GROUP, "no, yes, or only those"),
         ("shift", "breaks", "Breaks", YES, "quiet moments between the storylines"),
         ("shift", "windows", "Extra windows", YES, "now and then a second terminal, when there is room"),
         ("shift", "lock", "Lock", YES, "only Ctrl-C stops it; this is not a security lock"),
@@ -58,7 +61,8 @@ class Menu:
         self.cp, self.path, self.example = cp, path, example
         self.play, self.about, self.group = play, about, group
         self.conf = config.check(cp, path or config.PATH)
-        self.on = set(expand(self.conf.stories) or play) - set(expand(self.conf.skip))
+        self.on = set(wanted(group, self.conf, expand))
+        self.before = {n for n in play if config.SPECIAL.get(group[n]) != "no"}      # what comes back after "only"
         self.changes, self.msg = {}, ""
         self.mins = {n: estimate(f, self.conf) / 60 for n, f in play.items()}
         self.names = sorted(play, key=lambda n: (group[n] == "own", group[n], n))
@@ -86,10 +90,28 @@ class Menu:
 
     def sync(self):
         """Turn the ticked storylines into the shortest setting."""
-        off = [n for n in self.names if n not in self.on]
         on = [n for n in self.names if n in self.on]
+        got = {self.group[n] for n in on}
+        only = got and got <= set(config.SPECIAL) and all(n in self.on for n in self.names if self.group[n] in got)
+        for g, usual in config.SPECIAL.items():
+            now = "no" if g not in got else "only" if only else "yes"
+            self.set("shift", g, "" if now == usual else now)
+        off = [n for n in self.names if n not in self.on and (self.group[n] not in config.SPECIAL or self.group[n] in got)]
+        if only:
+            on = off = []
         self.set("shift", "stories", ", ".join(on) if len(on) < len(off) else "")
         self.set("shift", "skip", ", ".join(off) if len(on) >= len(off) else "")
+
+    def turn(self, g, how):
+        """The funny or the AI storylines: no, yes or only."""
+        mine = {n for n in self.names if self.group[n] == g}
+        if how == "only":
+            if self.on - mine:
+                self.before = self.on - mine
+            self.on = mine
+        else:
+            self.on = (self.on - mine or self.before - mine) | (mine if how == "yes" else set())
+        self.sync()
 
     def save(self):
         if not self.on:
@@ -140,6 +162,8 @@ class Menu:
         if kind == YES:
             real = self.conf.status if key == "show" else getattr(self.conf, key)
             return "yes" if real else "no"
+        if kind == GROUP:
+            return getattr(self.conf, key)
         if not v:
             return DEFAULTS.get((sec, key)) or (str(getattr(self.conf, key, None) or "") if sec == "operator" else "") or "(made up)"
         return "; ".join(config.items(v, False)) if kind == "lines" else ", ".join(config.items(v)) if kind == "list" else v
@@ -206,7 +230,11 @@ class Menu:
             elif k in ENTER or k in (" ", RIGHT, LEFT):
                 if isinstance(kind, tuple):
                     now = kind.index(self.shown(sec, key, kind))
-                    self.set(sec, key, kind[(now + (-1 if k == LEFT else 1)) % len(kind)])
+                    new = kind[(now + (-1 if k == LEFT else 1)) % len(kind)]
+                    if kind == GROUP:
+                        self.turn(key, new)
+                    else:
+                        self.set(sec, key, new)
                 elif kind == "checks":
                     self.checks()
                 else:
